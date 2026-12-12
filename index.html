@@ -174,6 +174,39 @@ button.icon svg{width:16px;height:16px}
 .cmpt td.d{font-size:12px;color:var(--muted)} .cmpt td.d.good{color:var(--ok)} .cmpt td.d.worse{color:var(--bad)}
 .cmpt th.ohd{color:var(--ink);font-family:var(--display);font-size:16px;font-weight:600;text-align:right}
 .empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:26px}
+/* celular: barra fija de resultados y buscador de materiales */
+.mbar{display:none}
+@media (max-width:1150px){
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:6px;align-items:stretch;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#111214;border-top:2px solid var(--yel);transition:transform .2s}
+  .mbar.off{transform:translateY(110%)}
+  .mbar button{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-width:0}
+  .mbar small{font-size:10.5px;color:var(--muted);font-weight:500;white-space:nowrap}
+  .mbar b{font-family:var(--display);font-size:22px;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mbar .sdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:1px}
+  body.has-mbar main{padding-bottom:96px}
+}
+.picker{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.picker[hidden]{display:none!important}
+.picker .ph{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line);background:#111214}
+.picker .ph input{font-size:16px;padding:10px 12px}
+.picker .pl{overflow-y:auto;flex:1;padding:6px 10px 20px}
+.picker .pl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:13px 6px;font-size:15px}
+.picker .pl button span{color:var(--muted);font-size:12px;font-family:var(--mono);white-space:nowrap}
+.picker .pl button.cur{color:var(--yel)}
+.picker .pc{color:var(--muted);font-size:12.5px;padding:8px 6px}
+@media (max-width:600px){
+  .lay{grid-template-columns:26px minmax(0,1fr) auto;row-gap:6px}
+  .lay > :nth-child(2){grid-column:2 / 4}
+  .lay > :nth-child(3){grid-column:2;grid-row:2}
+  .lay > :nth-child(4){grid-column:3;grid-row:2;align-self:start}
+  .lay > :nth-child(3) .meta{display:none}
+  .cmpt{font-size:12.5px}
+}
+@media (max-width:860px){
+  .cmpcols{grid-template-columns:minmax(0,1fr)!important;overflow-x:visible}
+  .cmpcol{min-width:0}
+  .mini{grid-template-columns:minmax(0,1fr) 84px auto}
+}
 details.more{border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 details.more>summary{cursor:pointer;padding:14px 18px;font-family:var(--display);font-size:18px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
 details.more>summary::-webkit-details-marker{display:none}
@@ -220,7 +253,7 @@ tr.hl td{background:var(--yel-soft)}
 .sum{font-size:12.5px;color:var(--muted)}
 .sum b{color:var(--ok)} .sum b.bad{color:var(--bad)}
 
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--yel);color:var(--yel-ink);font-weight:600;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast{position:fixed;bottom:calc(18px + var(--tb, 0px));left:50%;transform:translateX(-50%);background:var(--yel);color:var(--yel-ink);font-weight:600;padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -505,6 +538,16 @@ tr.hl td{background:var(--yel-soft)}
   </div>
 </section>
 </main>
+</div>
+<div class="mbar off" id="mbar" aria-label="Resumen de resultados">
+  <button type="button" data-go="1"><small>Cara fría</small><b id="mbTcf" style="color:var(--cold)">—</b></button>
+  <button type="button" data-go="1"><small>Cara caliente</small><b id="mbTcc" style="color:var(--hot)">—</b></button>
+  <button type="button" data-go="1"><small id="mbQl">Calor perdido</small><b id="mbQ" style="color:var(--yel)">—</b></button>
+  <button type="button" data-go="1" aria-label="Ver resultados"><small id="mbS"><span class="sdot"></span>Seguridad</small><b style="font-size:15px;margin-top:3px">Ver ↓</b></button>
+</div>
+<div class="picker" id="picker" hidden role="dialog" aria-modal="true" aria-label="Elegir material">
+  <div class="ph"><input type="search" id="pkq" placeholder="Buscar material…" aria-label="Buscar material" autocomplete="off"><button type="button" id="pkx">Cancelar</button></div>
+  <div class="pl" id="pkl"></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -879,8 +922,9 @@ function renderLayers() {
     <div><input type="text" list="matlist" value="${esc(l.name)}" data-k="name" aria-label="Material de la capa ${i + 1}"><div class="meta">ρ ${fsig(l.rho)} · a ${fsig(l.a)} · b ${fsig(l.b)} · c ${fsig(l.c)}</div></div>
     <div><input type="number" step="any" min="0" value="${l.xin}" data-k="xin" aria-label="Espesor de la capa ${i + 1} en pulgadas"><div class="meta">${CASE.mode === 3 && !(l.xin > 0) ? 'se calcula' : 'pulgadas'}</div></div>
     <div class="acts"><button type="button" class="icon" data-mv="-1" aria-label="Subir capa ${i + 1}" ${i === 0 ? 'disabled style="opacity:.3"' : ''}>${ICON.up}</button><button type="button" class="icon" data-mv="1" aria-label="Bajar capa ${i + 1}" ${i === n - 1 ? 'disabled style="opacity:.3"' : ''}>${ICON.down}</button><button type="button" class="icon del" data-del="1" aria-label="Quitar capa ${i + 1}">${ICON.x}</button></div></div>`).join('');
-  $('layhint').textContent = CASE.mode === 3 ? 'Deja en 0 el espesor de la capa que quieres calcular.' : 'Escribe para buscar en el catálogo de 422 materiales.';
+  $('layhint').textContent = CASE.mode === 3 ? 'Deja en 0 el espesor de la capa que quieres calcular.' : (matchMedia('(max-width:860px)').matches ? 'Toca el nombre de un material para cambiarlo por otro del catálogo.' : 'Escribe para buscar en el catálogo de 422 materiales.');
   renderStrip();
+  numericKeyboards($('layers'));
 }
 function renderStrip() {
   const ls = (LAST && LAST.layers.length === CASE.layers.length) ? LAST.layers.map(l => ({ name: l.name, x: l.xin })) : CASE.layers.map(l => ({ name: l.name, x: l.xin }));
@@ -963,6 +1007,7 @@ function recalc() {
     r.layers.map((l, i) => `<tr${i === r.unknown ? ' class="hl"' : ''}><td><span class="chip" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${layerColor(i)}"></span> ${i + 1}</td><td>${esc(l.name)}</td><td class="n">${fmt(l.kin, 4)}</td><td class="n">${fmt(l.kin * 0.144228, 4)}</td><td class="n">${fmt(l.xin, 3)}</td><td class="n">${fmt(l.qa, 2)}</td><td class="n">${fmt(l.rho, 1)}</td><td class="n">${fmt(l.Tin, 1)} °C</td><td class="n">${fmt(l.Tout, 1)} °C</td>${g.cyl ? `<td class="n">${fmt(l.D_m, 4)}</td>` : ''}</tr>`).join('') + '</tbody>';
   drawSchema(r);
   renderExtras(r);
+  if (typeof updateMbar === 'function') updateMbar();
 }
 function rColor(r, i) { const lo = Math.min(...r.T_C), hi = Math.max(...r.T_C), l = r.layers[i]; return heat(((l.Tin + l.Tout) / 2 - lo) / ((hi - lo) || 1)); }
 function drawSchema(r, svg = $('schema')) {
@@ -1313,6 +1358,7 @@ function renderCompare() {
     }).join('') + '</tr>';
     return main + diff;
   }).join('');
+  $('cmpTable').style.minWidth = (130 + 105 * OPTS.length) + 'px';
   $('cmpTable').innerHTML = '<thead><tr><th></th>' + OPTS.map((o, k) => `<th class="ohd n">${esc(o.optName || 'Opción ' + LETTERS[k])}</th>`).join('') + '</tr></thead><tbody>' + rows + safeRow + '</tbody>';
   document.querySelectorAll('.cmpcol').forEach((el, k) => el.classList.toggle('best', k === best));
   // veredicto
@@ -1325,7 +1371,7 @@ function renderCompare() {
     if (unsafe.length) v += `Ojo: ${unsafe.join(', ')} ${unsafe.length > 1 ? 'quedan' : 'queda'} arriba de 60 °C en la cara fría.`;
     $('cmpVerdict').textContent = v;
   } else $('cmpVerdict').textContent = ok.every(Boolean) ? 'Las opciones pierden lo mismo de calor.' : 'Corrige los datos marcados en rojo para comparar todas las opciones.';
-  $('cmpCols').querySelectorAll('[data-svg]').length;
+  numericKeyboards($('cmpCols'));
 }
 $('cmpCols').addEventListener('change', e => {
   const col = e.target.closest('[data-o]'); if (!col) return; const o = OPTS[+col.dataset.o], t = e.target;
@@ -1371,12 +1417,57 @@ svg{width:100%;height:auto} svg text{fill:#5d5d58;font:11px Arial} svg .ttl{fill
   saveFile('Comparacion Transcal - ' + casName() + '.html', html);
 };
 
+
+// ---------- Celular: barra de resultados, teclado numérico y buscador de materiales ----------
+const narrow = () => matchMedia('(max-width:1150px)').matches, phone = () => matchMedia('(max-width:860px)').matches;
+function numericKeyboards(root = document) {
+  // Teclado numérico solo en campos que no aceptan negativos (el teclado decimal de iPhone no trae el signo menos)
+  root.querySelectorAll('input[type=number]').forEach(i => { if (i.min === '0') i.setAttribute('inputmode', 'decimal'); i.setAttribute('enterkeyhint', 'next'); });
+}
+let resultsVisible = false;
+function updateMbar() {
+  const bar = $('mbar'), onAna = $('v-analisis').classList.contains('on');
+  const show = narrow() && onAna && !resultsVisible && LAST;
+  bar.classList.toggle('off', !show); document.body.classList.toggle('has-mbar', narrow() && onAna);
+  document.documentElement.style.setProperty('--tb', show ? '80px' : '0px');
+  if (!LAST) return;
+  $('mbTcf').textContent = fmt(LAST.TCF, 1) + '°'; $('mbTcc').textContent = fmt(LAST.TCC, 1) + '°';
+  if (LAST.unknown >= 0) { $('mbQl').textContent = 'Espesor'; $('mbQ').textContent = fmt(LAST.layers[LAST.unknown].xin, 2) + '″'; }
+  else { $('mbQl').textContent = 'Calor perdido'; $('mbQ').textContent = fmt(LAST.q, 1); }
+  const [c, t] = safetyInfo(LAST.TCF); const col = { ok: 'var(--ok)', warn: 'var(--yel)', bad: 'var(--bad)' }[c];
+  $('mbS').innerHTML = `<span class="sdot" style="background:${col}"></span>${t.replace(' al tacto', '')}`;
+}
+if ('IntersectionObserver' in window) new IntersectionObserver(es => { resultsVisible = es.some(e => e.isIntersecting); updateMbar(); }, { threshold: 0.15 }).observe($('tiles'));
+$('mbar').addEventListener('click', e => { if (e.target.closest('[data-go]')) $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+window.addEventListener('resize', updateMbar); window.addEventListener('hashchange', updateMbar);
+
+let pkTarget = null;
+function pkRender() {
+  const q = $('pkq').value.trim().toUpperCase(), cur = pkTarget ? pkTarget.value.trim().toUpperCase() : '';
+  const list = MATS.filter(m => !q || m.name.toUpperCase().includes(q));
+  $('pkl').innerHTML = `<div class="pc">${list.length} de ${MATS.length} materiales · K a 500 °F · densidad</div>` + list.slice(0, 150).map(m => `<button type="button" data-n="${esc(m.name)}" class="${m.name.toUpperCase() === cur ? 'cur' : ''}">${esc(m.name)}<span>K ${fsig(m.a + m.b * 500 + m.c * 250000, 3)} · ρ ${fsig(m.rho, 3)}</span></button>`).join('') + (list.length > 150 ? '<div class="pc">Escribe para ver más resultados.</div>' : '') + (!list.length ? '<div class="pc">No hay materiales con ese nombre.</div>' : '');
+}
+function openPicker(input) { pkTarget = input; $('pkq').value = ''; pkRender(); $('picker').hidden = false; document.body.style.overflow = 'hidden'; setTimeout(() => $('pkq').focus(), 50); }
+function closePicker() { $('picker').hidden = true; document.body.style.overflow = ''; const t = pkTarget; pkTarget = null; return t; }
+$('pkq').addEventListener('input', pkRender);
+$('pkx').onclick = () => closePicker();
+$('pkl').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; const t = closePicker(); if (t) { t.value = b.dataset.n; t.dispatchEvent(new Event('change', { bubbles: true })); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('picker').hidden) closePicker(); });
+// En celular: tocar el campo de material abre el buscador (se abre en "click" para que el mismo toque no elija un material)
+document.addEventListener('pointerdown', e => { const i = e.target.closest && e.target.closest('input[list="matlist"]'); if (i && phone()) e.preventDefault(); }, true);
+document.addEventListener('click', e => { const i = e.target.closest && e.target.closest('input[list="matlist"]'); if (i && phone()) { e.preventDefault(); openPicker(i); } }, true);
+document.addEventListener('focusin', e => {
+  const i = e.target;
+  if (i.matches && i.matches('input[list="matlist"]') && phone() && $('picker').hidden && pkTarget !== i) { i.blur(); openPicker(i); }
+});
+
 // ---------- inicio ----------
 setSeg('fproc', 'multi');
 refreshDatalist(); { const i = MATS.findIndex(m => m.name.startsWith('INSWOOL')); selMat(i >= 0 ? i : 0); }
 ['VSL-50 (G)', 'LANA MINERAL'].forEach(n => findMat(n) && CMP.push(findMat(n).name));
 loadCase(TC.parseCAS(DATA.cases.EJEMPLO1)); $('ex').value = 'EJEMPLO1'; renderLayers();
 fuelSync(); renderFuncs(); $('fds').value = 'AIRE'; $('fds').onchange(); renderConv();
+numericKeyboards(); updateMbar();
 route();
 </script>
 </body>
