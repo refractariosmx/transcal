@@ -15,7 +15,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
 <style>
 :root{
   /* Layout: menú lateral fijo; en Análisis, pasos numerados a la izquierda y resultados fijos a la derecha. Tema único oscuro, señalización industrial. */
@@ -287,7 +288,7 @@ tr.hl td{background:var(--yel-soft)}
     <a href="#ajuste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="16" r="1.4"/><circle cx="10" cy="11" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="19" cy="5" r="1.4"/><path d="M4 19C9 13 14 8 21 4"/></svg><span>Ajuste de curvas</span></a>
     <a href="#conversiones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><span>Conversiones</span></a>
   </nav>
-  <div class="foot">Basado en Transcal V3.0 (1994). Resultados verificados contra el programa original.</div>
+  <div class="foot">Basado en Transcal V3.0 (1994). Resultados verificados contra el programa original.<span id="offline" hidden><br><span style="color:var(--ok)">●</span> Lista para usar sin internet</span></div>
 </aside>
 
 <main>
@@ -1483,6 +1484,15 @@ document.addEventListener('focusin', e => {
   const i = e.target;
   if (i.matches && i.matches('input[list="matlist"]') && phone() && $('picker').hidden && pkTarget !== i) { i.blur(); openPicker(i); }
 });
+
+
+// ---------- Uso sin internet (service worker en GitHub Pages) ----------
+(function () {
+  try {
+    if (!('serviceWorker' in navigator) || location.protocol !== 'https:' || /claude\.ai|claudeusercontent/.test(location.hostname)) return;
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { const o = $('offline'); if (o) o.hidden = false; }).catch(() => { });
+  } catch (e) { }
+})();
 
 // ---------- inicio ----------
 setSeg('fproc', 'multi');
